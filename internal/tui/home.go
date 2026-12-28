@@ -39,16 +39,16 @@ func (m Model) renderHomeContent() string {
 	b.WriteString(m.commandRow("quit", "", "exit"))
 	b.WriteString("\n\n")
 
-	// b.WriteString(m.theme.DimStyle.Render("──── web dashboard " + strings.Repeat("─", 28)))
-	// b.WriteString("\n")
-	// b.WriteString(m.theme.DimStyle.Render("url  "))
-	// b.WriteString(m.theme.KeyStyle.Render("http://localhost:8477"))
-	// b.WriteString("\n")
-	// b.WriteString(m.theme.DimStyle.Render("key  "))
-	// b.WriteString(m.theme.InteractiveStyle.Render("7f3a-9c21-be40-15dd"))
-	// b.WriteString("\n")
-	// b.WriteString(m.theme.DimStyle.Render("     pairs any browser on your lan"))
-	// b.WriteString("\n\n")
+	b.WriteString(m.theme.DimStyle.Render("──── web dashboard " + strings.Repeat("─", 28)))
+	b.WriteString("\n")
+	b.WriteString(m.theme.DimStyle.Render("url  "))
+	b.WriteString(m.theme.KeyStyle.Render("http://localhost:5173"))
+	b.WriteString("\n")
+	b.WriteString(m.theme.DimStyle.Render("key  "))
+	b.WriteString(m.theme.InteractiveStyle.Render("7f3a-9c21-be40-15dd"))
+	b.WriteString("\n")
+	b.WriteString(m.theme.DimStyle.Render("     pairs any browser on your lan"))
+	b.WriteString("\n\n")
 	if len(m.library.entries) > 0 {
 		b.WriteString(m.hintBar(
 			hint{"?", "help"},
