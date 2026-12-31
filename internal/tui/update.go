@@ -58,7 +58,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m Model) onKeyPress(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	switch msg.String() {
 	case "ctrl+c":
-		m.transfer.Stop()
+		for _, e := range m.library.entries {
+			e.transfer.Stop()
+		}
 		return m, tea.Quit
 	case "ctrl+shift+t":
 		return m.switchTheme()

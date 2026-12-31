@@ -19,8 +19,7 @@ type Model struct {
 	current currentTorrent
 	library libraryState
 
-	ctx      context.Context
-	transfer *engine.Transfer
+	ctx context.Context
 
 	pulseFrame int
 	width      int
@@ -47,7 +46,6 @@ type addState struct {
 type currentTorrent struct {
 	path    string
 	meta    metainfo.TorrentFile
-	active  *torrent.Torrent
 	saveDir string
 }
 
@@ -59,6 +57,8 @@ type libraryEntry struct {
 	state   TorrentState
 	err     error
 	rate    int64
+	// transfer is nil until the entry has been started.
+	transfer *engine.Transfer
 }
 
 type libraryState struct {

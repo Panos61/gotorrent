@@ -2,12 +2,12 @@ package engine
 
 import (
 	"context"
-	"gotorrent/internal/engine/downloader"
 	"gotorrent/internal/engine/metainfo"
 	"gotorrent/internal/engine/p2p"
 	"gotorrent/internal/engine/torrent"
 	"gotorrent/internal/engine/tracker"
 	"log"
+	"sync"
 	"time"
 )
 
@@ -18,6 +18,22 @@ type Transfer struct {
 	Connected chan struct{}
 	Err       error
 	Cancel    context.CancelFunc
+
+	mu      sync.Mutex // guards torrent
+	torrent *torrent.Torrent
+}
+
+// BytesDone returns the number of verified bytes and the fraction, from 0 to 1,
+// of the whole they make up. Both are zero until Start has created the torrent.
+func (t *Transfer) BytesDone(info metainfo.Info) (int, float64) {
+	t.mu.Lock()
+	tor := t.torrent
+	t.mu.Unlock()
+
+	if tor == nil {
+		return 0, 0
+	}
+	return tor.BytesDone(info)
 }
 
 func NewTransfer() *Transfer {
@@ -37,9 +53,7 @@ func appendUniquePeers(peers []p2p.Addr, peer p2p.Addr) []p2p.Addr {
 	return append(peers, peer)
 }
 
-// Start runs the transfer and blocks until it fails or ctx is cancelled. The
-// caller sets Cancel before calling Start, so that Stop is safe to call from
-// another goroutine at any time.
+// Start runs the transfer and blocks until it fails or ctx is cancelled.
 func (t *Transfer) Start(fileMetadata metainfo.TorrentFile, ctx context.Context) error {
 	defer t.Stop()
 	defer close(t.Connected)
@@ -52,6 +66,10 @@ func (t *Transfer) Start(fileMetadata metainfo.TorrentFile, ctx context.Context)
 		return err
 	}
 	defer torrent.Close()
+
+	t.mu.Lock()
+	t.torrent = torrent
+	t.mu.Unlock()
 
 	td := tracker.NewClient(fileMetadata.AnnounceURL, fileMetadata.InfoHash, t.PeerID)
 	var peers []p2p.Addr
@@ -76,33 +94,22 @@ func (t *Transfer) Start(fileMetadata metainfo.TorrentFile, ctx context.Context)
 		Left: int(fileMetadata.Info.Length),
 	}, forceCh, outCh)
 
-	go func() {
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case _, ok := <-outCh:
-				if !ok {
-					return
-				}
-				// ... handle v.Peers ...
-			}
-		}
-	}()
-
-	// The loop blocks on its send until someone receives, so the channel has to
-	// be drained for as long as it runs, not read once.
-	go func() {
-		for v := range outCh {
-			log.Println("v <-", v)
-			for _, p := range peers {
-				peers = appendUniquePeers(peers, p)
-			}
-		}
-	}()
-
 	dialTimout := 2 * time.Minute
 	hsTimeout := 3 * time.Minute
+
+	// The loop blocks on its send until someone receives
+	go func() {
+		for tr := range outCh {
+			currentPeersLen := len(peers)
+			for _, p := range tr.Peers {
+				peers = appendUniquePeers(peers, p)
+			}
+			newPeers := peers[currentPeersLen:]
+			if len(newPeers) > 0 {
+				p2p.ConnListener(ctx, newPeers, torrent, fileMetadata.InfoHash, t.PeerID, dialTimout, hsTimeout)
+			}
+		}
+	}()
 
 	conns := p2p.ConnListener(ctx, peers, torrent, fileMetadata.InfoHash, t.PeerID, dialTimout, hsTimeout)
 	if len(conns) != 0 {
@@ -114,8 +121,6 @@ func (t *Transfer) Start(fileMetadata metainfo.TorrentFile, ctx context.Context)
 			c.Conn.Close()
 		}
 	}()
-
-	downloader.Download()
 
 	select {
 	case <-torrent.Done():

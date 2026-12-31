@@ -182,6 +182,11 @@ func (m Model) renderLibrary() string {
 			state: entry.state,
 			file:  filepath.Base(entry.path),
 		}
+		if entry.transfer != nil {
+			done, pct := entry.transfer.BytesDone(entry.meta.Info)
+			row.pct = pct
+			row.detail = humanBytes(int64(done)) + " / " + humanBytes(entry.meta.Info.Length)
+		}
 		b.WriteString(m.renderRow(row, m.library.cursor == i))
 	}
 

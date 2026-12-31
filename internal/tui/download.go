@@ -80,7 +80,7 @@ func (m Model) startDownload() (Model, tea.Cmd) {
 	ctx, cancel := context.WithCancel(m.ctx)
 	transfer := engine.NewTransfer()
 	transfer.Cancel = cancel
-	m.transfer = transfer
+	m.library.entries[idx].transfer = transfer
 
 	return m, tea.Batch(
 		runTransferCmd(ctx, transfer, m.current.path, m.current.meta),
@@ -244,12 +244,17 @@ func (m Model) renderDownloadContent() string {
 		progress.WithoutPercentage(),
 	)
 
-	pct := 0.62
+	bytesDone, pct := 0, 0.0
+	if i := m.openEntry(); i >= 0 && m.library.entries[i].transfer != nil {
+		bytesDone, pct = m.library.entries[i].transfer.BytesDone(info)
+		log.Println("bytes done", bytesDone)
+	}
+
 	if state == TorrentSeeding {
 		pct = 1
 	}
-	pctStyle := m.theme.KeyStyle.Bold(true)
 
+	pctStyle := m.theme.KeyStyle.Bold(true)
 	switch {
 	case pct >= 1:
 		pctStyle = m.theme.DoneStyle.Bold(true)
@@ -265,7 +270,7 @@ func (m Model) renderDownloadContent() string {
 		))
 		b.WriteString("  ")
 
-		b.WriteString(m.theme.KeyStyle.Render("3.2"))
+		b.WriteString(m.theme.KeyStyle.Render(humanBytes(int64(bytesDone))))
 		b.WriteString(m.theme.DimStyle.Render(" / " + totalSize))
 		b.WriteString("\n\n")
 	} else {
@@ -299,27 +304,23 @@ func (m Model) renderDownloadContent() string {
 			b.WriteString("  ")
 			b.WriteString(m.theme.KeyStyle.Render(secondary))
 		}
-
 		b.WriteString("\n")
 	}
 
-	if m.current.active != nil {
-		log.Println("pieces", m.current.active.Pieces)
-	}
-
-	if state == TorrentConnecting {
+	switch state {
+	case TorrentConnecting:
 		writeField("event", "", "started", true)
 		writeField("timeout", "", "15 sec", true)
 		writeField("elapsed", "", "2 sec", true)
-	} else if state == TorrentSeeding {
+	case TorrentSeeding:
 		writeField("speed", "↑ 0.8 MB/s", "", true)
 		writeField("peers", "5 leeching", "· 38 found", true)
 		writeField("ratio", "1.4", "", false)
-	} else if state == TorrentPaused {
+	case TorrentPaused:
 		writeField("speed", "-- paused --", "", false)
 		writeField("peers", "12 connected", "· 38 found", false)
 		writeField("eta", "--", "", false)
-	} else {
+	default:
 		writeField("speed", "↓ 4.2 MB/s", "↑ 0.8 MB/s", true)
 		writeField("peers", "12 active", "· 38 found", true)
 		writeField("eta", "~4 min 53 sec", "", false)
@@ -336,13 +337,13 @@ func (m Model) renderDownloadContent() string {
 
 	b.WriteString("\n\n\n")
 
-	switch {
-	case state == TorrentSeeding:
+	switch state {
+	case TorrentSeeding:
 		b.WriteString(m.hintBar(
 			hint{"ctrl+shift+t", "color theme"},
 			hint{"esc", "back"},
 		))
-	case state == TorrentDownloading:
+	case TorrentDownloading:
 		b.WriteString(m.hintBar(
 			hint{"space", "pause download"},
 			hint{"ctrl+shift+t", "color theme"},

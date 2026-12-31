@@ -18,6 +18,7 @@ type Torrent struct {
 	Pieces       []Piece
 	File         *os.File
 	Name         string
+	Progress     float64
 	done         chan struct{}
 	completeOnce sync.Once
 	Mu           sync.Mutex
@@ -118,6 +119,7 @@ func NewTorrent(index int, info metainfo.Info) (*Torrent, error) {
 		Bitfield:    make([]byte, (len(pieces)+7)/8),
 		Name:        info.Name,
 		File:        file,
+		Progress:    0,
 		done:        make(chan struct{}),
 	}, nil
 }
@@ -277,4 +279,19 @@ func (pc *Piece) Reset() {
 		pc.Blocks[i].PeerAddr = ""
 	}
 	pc.Buf = nil
+}
+
+// BytesDone returns the number of bytes done downloading in this torrent.
+func (t *Torrent) BytesDone(info metainfo.Info) (int, float64) {
+	t.Mu.Lock()
+	bytesDone := 0
+	for i, pc := range t.Pieces {
+		hasPiece := t.Bitfield.HasPiece(i)
+		if hasPiece {
+			bytesDone += pc.Length
+		}
+	}
+	t.Mu.Unlock()
+
+	return bytesDone, float64(bytesDone) / float64(info.Length)
 }

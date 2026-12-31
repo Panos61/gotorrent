@@ -36,7 +36,7 @@ func (m Model) navigateNext() (Model, tea.Cmd) {
 		}
 	}
 
-	if m.screen < Download && m.transfer != nil {
+	if i := m.openEntry(); m.screen < Download && i >= 0 && m.library.entries[i].path == m.current.path {
 		m.screen++
 	}
 

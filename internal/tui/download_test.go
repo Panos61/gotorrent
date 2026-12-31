@@ -49,10 +49,10 @@ func TestStartDownloadTwiceRunsOneTransfer(t *testing.T) {
 	m := newTestModel(t)
 
 	m, _ = m.startDownload()
-	first := m.transfer
+	first := m.library.entries[0].transfer
 	m, cmd := m.startDownload()
 
-	if cmd != nil || m.transfer != first {
+	if cmd != nil || m.library.entries[0].transfer != first {
 		t.Error("second start of a running torrent must not create a transfer")
 	}
 }
