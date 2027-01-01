@@ -21,7 +21,8 @@ func (m Model) hintBar(hints ...hint) string {
 }
 
 func (m Model) navigatePrev() (Model, tea.Cmd) {
-	if m.screen > Home {
+	// Settings is not a step in the add flow, so it has no previous screen.
+	if m.screen > Home && m.screen != Settings {
 		m.screen--
 	}
 	return m, nil
@@ -36,7 +37,7 @@ func (m Model) navigateNext() (Model, tea.Cmd) {
 		}
 	}
 
-	if i := m.openEntry(); m.screen < Download && i >= 0 && m.library.entries[i].path == m.current.path {
+	if i := m.openLibraryEntry(); m.screen < Download && i >= 0 && m.library.entries[i].path == m.current.path {
 		m.screen++
 	}
 
@@ -54,6 +55,8 @@ func (m Model) View() tea.View {
 		content = m.renderPreviewContent()
 	case Download:
 		content = m.renderDownloadContent()
+	case Settings:
+		content = m.renderSettingsContent()
 	case Help:
 		content = m.renderHelpContent()
 	default:

@@ -24,12 +24,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case filePickerCanceledMsg:
 		return m, nil
 	case filePickerErrorMsg:
-		m.add.err = msg.err.Error()
-		return m, nil
+		return m.showError(msg.err.Error()), nil
 
 	case configSavedMsg:
 		if msg.err != nil {
-			m.add.err = "failed to save config: " + msg.err.Error()
+			m = m.showError("failed to save config: " + msg.err.Error())
 		}
 		return m, nil
 	case connectedMsg:
@@ -52,6 +51,17 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, cmd
 }
 
+// showError puts the message on the settings screen if that is open, and on
+// the add screen otherwise.
+func (m Model) showError(text string) Model {
+	if m.screen == Settings {
+		m.settings.err = text
+	} else {
+		m.add.err = text
+	}
+	return m
+}
+
 // onKeyPress routes a key press in three passes: global bindings win on every
 // screen, then the active screen gets a chance to claim the key, and whatever
 // is left over belongs to the command line.
@@ -66,6 +76,8 @@ func (m Model) onKeyPress(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 		return m.switchTheme()
 	case "esc":
 		return m.returnToHome()
+	case "ctrl+s":
+		return m.openSettings()
 	case "?":
 		return m.openHelp()
 	case "left", "right":
@@ -92,6 +104,8 @@ func (m Model) onKeyPress(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 		m, cmd, handled = m.updatePreview(msg)
 	case Download:
 		m, cmd, handled = m.updateDownload(msg)
+	case Settings:
+		m, cmd, handled = m.updateSettings(msg)
 	case Help:
 		return m, nil
 	}

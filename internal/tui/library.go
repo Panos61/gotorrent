@@ -67,7 +67,7 @@ func (m Model) openLibraryRow() Model {
 
 // openEntry is the library row the download screen is showing, or -1 when the
 // screen is open on nothing.
-func (m Model) openEntry() int {
+func (m Model) openLibraryEntry() int {
 	if m.library.open < 0 || m.library.open >= len(m.library.entries) {
 		return -1
 	}
@@ -75,7 +75,7 @@ func (m Model) openEntry() int {
 }
 
 func (m Model) torrentState() TorrentState {
-	i := m.openEntry()
+	i := m.openLibraryEntry()
 	if i < 0 {
 		return TorrentIdle
 	}
@@ -83,7 +83,7 @@ func (m Model) torrentState() TorrentState {
 }
 
 func (m Model) setTorrentState(s TorrentState) Model {
-	if i := m.openEntry(); i >= 0 {
+	if i := m.openLibraryEntry(); i >= 0 {
 		m.library.entries[i].state = s
 	}
 	return m

@@ -9,8 +9,9 @@ import (
 const configPath = "config.toml"
 
 type Config struct {
-	Theme       string `toml:"theme"`
-	DownloadDir string `toml:"download_dir"`
+	Theme         string `toml:"theme"`
+	DownloadDir   string `toml:"download_dir"`
+	UploadToPeers bool   `toml:"upload_to_peers"`
 }
 
 func Save(config Config) error {
@@ -23,7 +24,8 @@ func Save(config Config) error {
 }
 
 func Load(path string) (Config, error) {
-	var cfg Config
+	// Keys missing from the file keep these defaults.
+	cfg := Config{UploadToPeers: true}
 
 	_, err := toml.DecodeFile(path, &cfg)
 	if err != nil {

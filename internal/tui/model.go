@@ -15,9 +15,10 @@ import (
 type Model struct {
 	input textinput.Model
 
-	add     addState
-	current currentTorrent
-	library libraryState
+	add      addState
+	current  currentTorrent
+	library  libraryState
+	settings settingsState
 
 	ctx context.Context
 
@@ -67,6 +68,11 @@ type libraryState struct {
 	open    int
 }
 
+type settingsState struct {
+	cursor int
+	err    string
+}
+
 type Library struct {
 	Torrent []torrent.Torrent
 }
@@ -90,6 +96,7 @@ const (
 	Preview
 	Download
 	Help
+	Settings
 )
 
 func InitialModel(ctx context.Context, cfg config.Config, t *engine.Transfer) Model {
@@ -116,12 +123,11 @@ func InitialModel(ctx context.Context, cfg config.Config, t *engine.Transfer) Mo
 	}
 
 	return Model{
-		ctx:     ctx,
-		input:   ti,
-		add:     addState{picked: -1},
-		current: currentTorrent{saveDir: saveDir},
-		library: libraryState{open: -1},
-
+		ctx:               ctx,
+		input:             ti,
+		add:               addState{picked: -1},
+		current:           currentTorrent{saveDir: saveDir},
+		library:           libraryState{open: -1},
 		cfg:               cfg,
 		currentThemeIndex: themeIdx,
 		theme:             theme,

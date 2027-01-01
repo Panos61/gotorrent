@@ -38,6 +38,8 @@ func (m Model) renderHelpContent() string {
 	b.WriteString("\n")
 	b.WriteString(m.shortcutRow("esc", "return to home"))
 	b.WriteString("\n")
+	b.WriteString(m.shortcutRow("ctrl+s", "settings"))
+	b.WriteString("\n")
 	b.WriteString(m.shortcutRow("ctrl+shift+t", "cycle color theme"))
 	b.WriteString("\n")
 	b.WriteString(m.shortcutRow("↑ / ↓", "move selection (add screen / dashboard)"))

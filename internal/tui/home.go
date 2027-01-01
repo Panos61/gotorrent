@@ -54,11 +54,13 @@ func (m Model) renderHomeContent() string {
 			hint{"?", "help"},
 			hint{"↑ / ↓", "select"},
 			hint{"space", "open"},
+			hint{"ctrl+s", "settings"},
 			hint{"ctrl+c", "exit"},
 		))
 	} else {
 		b.WriteString(m.hintBar(
 			hint{"?", "help"},
+			hint{"ctrl+s", "settings"},
 			hint{"ctrl+c", "exit"},
 		))
 	}

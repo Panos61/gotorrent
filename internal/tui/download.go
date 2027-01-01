@@ -245,7 +245,7 @@ func (m Model) renderDownloadContent() string {
 	)
 
 	bytesDone, pct := 0, 0.0
-	if i := m.openEntry(); i >= 0 && m.library.entries[i].transfer != nil {
+	if i := m.openLibraryEntry(); i >= 0 && m.library.entries[i].transfer != nil {
 		bytesDone, pct = m.library.entries[i].transfer.BytesDone(info)
 		log.Println("bytes done", bytesDone)
 	}
