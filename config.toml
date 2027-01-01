@@ -1,2 +1,3 @@
-theme = "tokyo-night"
+theme = "dracula"
 download_dir = ""
+upload_to_peers = true
