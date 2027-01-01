@@ -95,6 +95,8 @@ func (m Model) renderSettingsContent() string {
 	b.WriteString(m.theme.DimStyle.Render("v0.1"))
 	b.WriteString("\n\n")
 	b.WriteString(m.theme.KeyStyle.Render("settings"))
+	b.WriteString("\n")
+	b.WriteString(m.theme.DimStyle.Render("configure the gotorrent client settings"))
 	b.WriteString("\n\n")
 
 	for i, row := range m.settingRows() {
